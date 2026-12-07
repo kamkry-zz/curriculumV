@@ -1,7 +1,7 @@
 name: curriculum-v
 namespace: curriculum-v
 
-imageTag: "1.0.45"
+imageTag: "1.0.46"
 
 replicaCount: 1
 
