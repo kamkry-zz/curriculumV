@@ -51,6 +51,13 @@ restart the session. Usage estimates then calibrate themselves per person and se
    table, CI stats, links) in one comment; never skip the issue. Weekly `digest`/`audit` (repo-settings workflow) flags stale
    issues, branches without an issue and openspec changes without one.
 
+## Subagent models
+
+Subagents default to a cheaper model (`CLAUDE_CODE_SUBAGENT_MODEL`). Pass the
+model explicitly (`opus`) when delegating design trade-offs, incident or
+hardware debugging, or review/verification; search and mechanical work use the
+default.
+
 ## Project Overview
 
 **curriculumV** — a single-page dark-themed DevOps resume with glassmorphism UI, particle background, 3D animations, and multi-format export (PDF/PNG/JPEG). Served via FastAPI in Docker, deployed on Kubernetes behind Gateway API HTTPRoute.
