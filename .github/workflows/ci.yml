@@ -5,6 +5,11 @@ on:
     branches: [main]
   push:
     branches: [main]
+    # Markdown-only merges do not rebuild/push the image. pull_request stays
+    # unfiltered: CI is a required check in the main-protection ruleset, and a
+    # skipped workflow would leave docs-only PRs waiting forever.
+    paths-ignore:
+      - '**/*.md'
 
 concurrency:
   group: curriculum-v-${{ github.ref }}
