@@ -43,8 +43,8 @@ jobs:
   lint-helm:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: azure/setup-helm@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
         with:
           version: latest
       - run: helm lint ${{ inputs.helm_chart }}
@@ -56,10 +56,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: lint-helm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -72,14 +72,14 @@ jobs:
       - run: npm run test:coverage
       - run: python -m pip install --quiet fastapi httpx pytest pytest-cov
       - run: python -m pytest tests/ --cov=app --cov-report=xml:coverage-python.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: pr-report-coverage
           path: coverage/lcov.info
           if-no-files-found: warn
           retention-days: 1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: pr-report-coverage-python
@@ -95,21 +95,21 @@ jobs:
     needs: [lint-helm, test]
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
       - name: Download coverage report
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         continue-on-error: true
         with:
           name: pr-report-coverage
           path: coverage
 
       - name: Download Python coverage report
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         continue-on-error: true
         with:
           name: pr-report-coverage-python
@@ -118,7 +118,7 @@ jobs:
       - name: SonarQube Scan
         id: scan
         continue-on-error: true
-        uses: sonarsource/sonarqube-scan-action@v6
+        uses: sonarsource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6
         with:
           args: >
             -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
@@ -208,7 +208,7 @@ jobs:
 
       - name: Upload Sonar fragment
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pr-report-sonar
           path: report/sonar.md
@@ -230,12 +230,13 @@ jobs:
       image_ref: ''
       scan_fs: true
       app_dir: ${{ inputs.build_context }}
-    secrets: inherit
 
   # ----------------------------------------------------------------------- #
   # Docker build + push (only when push_image is true)
   # ----------------------------------------------------------------------- #
   docker:
+    # Never on pull requests: only a push to main may publish an image.
+    if: inputs.push_image && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     needs: [lint-helm, sonarqube]
     permissions:
@@ -243,7 +244,7 @@ jobs:
     outputs:
       image_tag: ${{ steps.image_tag.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Read image tag from values.yaml
         id: image_tag
@@ -252,7 +253,7 @@ jobs:
           echo "tag=${tag:-latest}" >> "$GITHUB_OUTPUT"
 
       - name: Login to ghcr.io
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -263,7 +264,7 @@ jobs:
         run: |
           echo "name=ghcr.io/${GITHUB_REPOSITORY,,}:${{ steps.image_tag.outputs.tag }}" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: ${{ inputs.build_context }}
           file: ${{ inputs.dockerfile }}
@@ -285,7 +286,7 @@ jobs:
       issues: write
     steps:
       - name: Download report fragments
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         continue-on-error: true
         with:
           pattern: pr-report-*
@@ -293,7 +294,7 @@ jobs:
           merge-multiple: true
 
       - name: Compose and post single PR comment
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           APP: ${{ inputs.app }}
           R_HELM: ${{ needs.lint-helm.result }}
@@ -368,7 +369,7 @@ jobs:
         run: |
           echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}:${{ needs.docker.outputs.image_tag }}" >> "$GITHUB_OUTPUT"
 
-      - uses: aquasecurity/trivy-action@v0.36.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.image_ref.outputs.ref }}
           format: table
@@ -376,7 +377,7 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "0"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: trivy-image-report
