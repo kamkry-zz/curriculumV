@@ -146,7 +146,7 @@ Elements marked with `data-export-block` in CV.jsx are captured individually for
 
 ## CI/CD
 
-Workflow: `.github/workflows/ci.yml` (trigger: `pull_request` to `main` only) calls reusable `app-ci.yml`: lint-helm → test → sonarqube → trivy FS → docker build/push → Trivy image scan → aggregate PR comment. The image is pushed from the PR run, not on merge. ArgoCD auto-syncs the Helm chart from the repo (`helm/curriculum-v/argocd/`).
+Workflow: `.github/workflows/ci.yml` (triggers: `pull_request` to `main`, `push` to `main`) calls reusable `app-ci.yml`: lint-helm → test → sonarqube → trivy FS → aggregate PR comment; on a push to `main` only: docker build/push → Trivy image scan. PRs never push an image (public repo hardening, krysdom-api#2342), so the image appears a minute or two after merge and the pod may retry the pull once. All actions are pinned by commit SHA (Renovate keeps the digests current). ArgoCD auto-syncs the Helm chart from the repo (`helm/curriculum-v/argocd/`).
 
 ## Versioning & PR Rules
 
