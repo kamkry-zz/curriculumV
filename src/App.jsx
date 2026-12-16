@@ -87,10 +87,10 @@ function App() {
       <Footer />
 
       {exporting && (
-        <div className="export-overlay" role="status">
+        <output className="export-overlay">
           <div className="spinner" aria-hidden="true" />
           Generating {exporting.toUpperCase()}…
-        </div>
+        </output>
       )}
     </div>
   );

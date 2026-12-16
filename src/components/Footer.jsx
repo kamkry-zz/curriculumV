@@ -45,7 +45,7 @@ function Footer() {
               >
                 ESO/S. Brunier
               </a>
-              ,{" "}
+              {", "}
               <a
                 href="https://creativecommons.org/licenses/by/4.0/"
                 target="_blank"
@@ -53,7 +53,7 @@ function Footer() {
               >
                 CC BY 4.0
               </a>
-              , cropped and rotated
+              {", cropped and rotated"}
             </span>
           </p>
         </div>

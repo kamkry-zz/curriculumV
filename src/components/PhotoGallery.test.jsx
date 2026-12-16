@@ -60,6 +60,7 @@ afterEach(() => {
 
 const trigger = () => screen.getByRole("button", { name: /^Open/ });
 const dialog = () => document.querySelector("dialog");
+const shade = () => screen.getByRole("button", { name: "Close gallery" });
 const panel = () => document.querySelector("[data-gallery-panel]");
 
 async function open(list = photos) {
@@ -94,7 +95,7 @@ describe("PhotoGallery", () => {
 
   it("closes with the animation when clicking outside", async () => {
     await openFully();
-    fireEvent.click(dialog());
+    fireEvent.click(shade());
     expect(dialog()).toBeTruthy();
     runFrames(30);
     expect(dialog()).toBeNull();
@@ -126,8 +127,8 @@ describe("PhotoGallery", () => {
     runFrames(8);
     const before = vi.mocked(drawGenie).mock.calls.at(-1)[3];
     expect(before).toBeGreaterThan(0);
-    fireEvent.click(dialog());
-    fireEvent.click(dialog());
+    fireEvent.click(shade());
+    fireEvent.click(shade());
     expect(vi.mocked(drawGenie).mock.calls.at(-1)[3]).toBe(before);
     runFrames(30);
     expect(dialog()).toBeNull();
@@ -136,7 +137,7 @@ describe("PhotoGallery", () => {
   it("closes at once when the photo never started moving", async () => {
     render(<PhotoGallery photos={photos} label="Acme" />);
     fireEvent.click(trigger());
-    fireEvent.click(dialog());
+    fireEvent.click(shade());
     await act(async () => {});
     expect(dialog()).toBeNull();
     expect(drawGenie).not.toHaveBeenCalled();
@@ -150,9 +151,9 @@ describe("PhotoGallery", () => {
     at(2);
     fireEvent.click(screen.getByRole("button", { name: "Previous photo" }));
     at(1);
-    fireEvent.keyDown(dialog(), { key: "ArrowLeft" });
+    fireEvent.keyDown(document, { key: "ArrowLeft" });
     at(3);
-    fireEvent.keyDown(dialog(), { key: "ArrowRight" });
+    fireEvent.keyDown(document, { key: "ArrowRight" });
     at(1);
 
     const swipe = (from, to) => {
@@ -176,7 +177,7 @@ describe("PhotoGallery", () => {
     await openFully(photos.slice(0, 1));
     expect(trigger().getAttribute("aria-label")).toBe("Open 1 photo from Acme");
     expect(screen.queryByRole("button", { name: "Next photo" })).toBeNull();
-    fireEvent.keyDown(dialog(), { key: "ArrowRight" });
+    fireEvent.keyDown(document, { key: "ArrowRight" });
     expect(screen.getByAltText("Photo 1")).toBeTruthy();
   });
 
@@ -184,7 +185,7 @@ describe("PhotoGallery", () => {
     reduceMotion(true);
     await open();
     expect(panel().dataset.settled).toBe("true");
-    fireEvent.click(dialog());
+    fireEvent.click(shade());
     expect(dialog()).toBeNull();
     expect(drawGenie).not.toHaveBeenCalled();
   });
@@ -194,7 +195,7 @@ describe("PhotoGallery", () => {
     vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(0);
     await open();
     expect(panel().dataset.settled).toBe("true");
-    fireEvent.click(dialog());
+    fireEvent.click(shade());
     expect(dialog()).toBeNull();
   });
 });

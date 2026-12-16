@@ -150,18 +150,20 @@ function PhotoGallery({ photos, label }) {
     animate(-1);
   }, [animate, finishClose, prepareScene]);
 
-  const show = (step) =>
-    setIndex((i) => (i + step + photos.length) % photos.length);
+  const show = useCallback(
+    (step) => setIndex((i) => (i + step + photos.length) % photos.length),
+    [photos.length],
+  );
 
-  const onDialogClick = (event) => {
-    if (!event.target.closest("[data-gallery-panel]")) close();
-  };
-
-  const onKeyDown = (event) => {
-    if (!settled || photos.length < 2) return;
-    if (event.key === "ArrowRight") show(1);
-    if (event.key === "ArrowLeft") show(-1);
-  };
+  useEffect(() => {
+    if (!settled) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "ArrowRight") show(1);
+      if (event.key === "ArrowLeft") show(-1);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [settled, show]);
 
   const onPointerUp = (event) => {
     const start = swipeStart.current;
@@ -202,15 +204,12 @@ function PhotoGallery({ photos, label }) {
           ref={dialogRef}
           className="gallery-dialog"
           aria-label={`Photos from ${label}`}
-          onClick={onDialogClick}
-          onKeyDown={onKeyDown}
           onCancel={(event) => {
             event.preventDefault();
             close();
           }}
           onClose={finishClose}
         >
-          <div ref={shadeRef} className="gallery-shade" style={{ opacity: 0 }} />
           <figure
             data-gallery-panel
             className="gallery-panel"
@@ -281,11 +280,21 @@ function PhotoGallery({ photos, label }) {
               </div>
             </figcaption>
           </figure>
+          {/* Everything outside the photo. Last in the DOM, so the dialog
+              gives its first focus to the visible controls. */}
+          <button
+            ref={shadeRef}
+            type="button"
+            tabIndex={-1}
+            aria-label="Close gallery"
+            className="gallery-shade"
+            style={{ opacity: 0 }}
+            onClick={close}
+          />
           <canvas
             ref={canvasRef}
             className="gallery-canvas"
             data-settled={settled}
-            aria-hidden="true"
           />
         </dialog>
       )}
