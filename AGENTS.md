@@ -69,7 +69,7 @@ developer machine; `doctor` checks it.
 
 ## Project Overview
 
-**curriculumV** — a single-page dark-themed DevOps resume with glassmorphism UI, particle background, 3D animations, and multi-format export (PDF/PNG/JPEG). Served via FastAPI in Docker, deployed on Kubernetes behind Gateway API HTTPRoute.
+**curriculumV** — a single-page DevOps resume over a photographic Milky Way with moving sky objects, per-job photo galleries, and multi-format export (PDF/PNG/JPEG). Served via FastAPI in Docker, deployed on Kubernetes behind Gateway API HTTPRoute.
 
 ## Commands
 
@@ -84,7 +84,7 @@ developer machine; `doctor` checks it.
 
 ## Tech Stack
 
-- **Frontend:** React 19, Vite 8, Tailwind CSS v4, GSAP, js-yaml, html2canvas + jsPDF
+- **Frontend:** React 19, Vite 8, Tailwind CSS v4, js-yaml, html2canvas + jsPDF
 - **Backend:** FastAPI + Uvicorn (static file server only — serves `dist/`)
 - **Container:** Multi-stage Docker (`node:26-alpine` → `python:3.15-slim`)
 - **Deploy:** Helm chart → Kubernetes, ArgoCD GitOps, `cv.theit.cc`
@@ -95,19 +95,23 @@ developer machine; `doctor` checks it.
 ```
 src/
 ├── main.jsx          → React entry, renders <App />
-├── index.css         → Tailwind v4 @import, @theme tokens, @keyframes, glass classes, print/capture resets
-├── App.jsx           → Root: toolbar, CV, Background, GlassOrbs, Footer, export trigger, export loading modal
+├── index.css         → Tailwind import, colour variables, all component styles, export and print layouts
+├── App.jsx           → Root: sky, toolbar with exports, CV, Footer, export overlay
 ├── test-setup.js     → Vitest setup (each module has a sibling `*.test.jsx`/`*.test.js`)
+├── assets/           → Sky photograph, landscape and portrait crops (ESO/S. Brunier, CC BY 4.0)
 ├── components/
-│   ├── CV.jsx        → Core CV document (A4 card, 3D tilt, staggered animations, all sections)
-│   ├── Background.jsx→ Canvas particle network + rare colorful sparkle stars
-│   ├── Footer.jsx    → Image tag, repo link, copyable `docker run` command (`__IMAGE_TAG__`/`__REPO_URL__` build defines)
-│   └── GlassOrbs.jsx → 5 large blurred violet/silver floating orbs (CSS-animated)
+│   ├── CV.jsx        → CV document: hero, summary, jobs, education, skills, languages, interests
+│   ├── Background.jsx→ Sky photo + canvas: twinkling stars, flares, meteors, satellites, comets
+│   ├── PhotoGallery.jsx → Photo stack on a job and its modal (`<dialog>`) with the genie animation
+│   └── Footer.jsx    → "This page": pipeline, copyable `docker run`, repo link, sky credit (`__IMAGE_TAG__`/`__REPO_URL__` build defines)
 ├── data/
 │   ├── resume.yaml   → All CV content (parsed via js-yaml + Vite ?raw import)
-│   └── me.jpg        → Profile photo (imported as URL by Vite)
+│   ├── gallery/      → Job photos, referenced by `photos[].file` in resume.yaml
+│   └── me.webp       → Profile photo (imported as URL by Vite)
 └── utils/
-    └── export.js     → exportPDF, exportPNG, exportJPEG using html2canvas + jsPDF
+    ├── export.js     → exportPDF, exportPNG, exportJPEG using html2canvas + jsPDF
+    ├── gallery.js    → Resolves `photos` entries to files; placeholders for `npm run dev`
+    └── genie.js      → Strip geometry and drawing for the genie animation
 ```
 
 ## Key Patterns
@@ -119,25 +123,29 @@ import { load } from "js-yaml";
 import raw from "./data/resume.yaml?raw";
 const resume = load(raw);
 ```
-Structure: `name`, `title`, `email`, `phone`, `location`, `website`, `github`, `linkedin`, `patents`, `summary`, `experience[]`, `education[]`, `skills[]`, `languages[]`, `interests[]`. All fields optional — CV renders conditionally. The Docker build overwrites `phone` from the `PHONE_NUMBER` build-arg (CI repo variable) when set.
+Structure: `name`, `title`, `email`, `phone`, `location`, `website`, `github`, `linkedin`, `patents`, `summary`, `experience[]` (each with optional `photos[]`), `education[]`, `skills[]`, `languages[]`, `interests[]`. All fields optional — CV renders conditionally. The Docker build overwrites `phone` from the `PHONE_NUMBER` build-arg (CI repo variable) when set.
 
-### Color System (Tailwind v4 @theme)
-Defined in `src/index.css`. Custom tokens: `canvas` (#09090b), `surface` (#131318), `accent` (#8b5cf6), `accent-light` (#a78bfa), `silver` (#d4d4d8). Fonts: `font-heading` (Space Grotesk), `font-mono` (JetBrains Mono). Body font: Inter.
+### Color System
+CSS variables in `src/index.css`, taken from the sky photograph: `--night` (#07080b), `--starlight` (#f1ede6), `--body` (#c3bfc4), `--haze` (#a6a1b8, secondary text), `--core` (#e2b183, links and companies). Fonts: `--heading` (Space Grotesk), `--mono` (JetBrains Mono), body Inter. `#07080b` is repeated in `utils/export.js` for page backgrounds.
 
 ### Animations
-- **GSAP** for 3D card tilt and name magnetic hover (CV.jsx)
-- **CSS @keyframes** for staggered section entrance, glass sweep, orb float, glow pulse
-- **Canvas requestAnimationFrame** for particle network + sparkle stars (Background.jsx)
-- All respect `prefers-reduced-motion` — disable animations, show static frame
+- **Sky:** a CSS turn on the photo plus one canvas loop (`SCHEDULE` in Background.jsx sets how often each object appears). The loop stops in hidden tabs; photo and canvas dim on scroll so text stays readable.
+- **Genie:** the photo is painted to a canvas in strips while it flies between thumbnail and modal, then the real `<img>` takes over. Progress is a single number, so closing mid-opening just reverses it.
+- All respect `prefers-reduced-motion`: still sky, no genie.
+
+### Layout
+`#cv-content` is a size container. Use `@container cv` queries and `cqi` units inside it, not `@media`/`vw`, so exports at A4 width look the same from phones and desktops.
 
 ### Export Pipeline
 1. PNG/JPEG: html2canvas captures full CV element at 2x scale
 2. PDF: Individual `[data-export-block]` elements captured separately → composed into A4 pages with content-aware page breaks (no mid-block slicing)
-3. `onclone` callback strips filters, gradients, animations from cloned DOM to avoid html2canvas crashes
-4. Dark background preserved in all exports (#131318)
+3. `onclone` strips filters, gradients and animations from the cloned DOM to avoid html2canvas crashes, and adds `.is-export` for the compact A4 layout
+4. Dark background preserved in all exports (#07080b)
+5. `data-export-block="keep-with-next"` keeps a heading on the same page as the block after it
+6. `data-html2canvas-ignore` keeps screen-only elements (the galleries) out of exports
 
 ### Export Blocks
-Elements marked with `data-export-block` in CV.jsx are captured individually for PDF: header, summary, each experience item, education, skills, languages, interests. Adding/removing sections requires updating these attributes.
+Elements marked with `data-export-block` in CV.jsx are captured individually for PDF: header, summary, the Experience heading, each experience item, education, skills, languages, interests. Adding/removing sections requires updating these attributes.
 
 ## Quality Gates (pre-commit)
 
@@ -147,7 +155,7 @@ Elements marked with `data-export-block` in CV.jsx are captured individually for
 
 ## Conventions
 
-- **Inline styles** for colors/effects (not Tailwind utility classes) — html2canvas compatibility
+- **Colors/effects** are plain hex/rgba in `index.css` classes, not Tailwind color utilities: html2canvas cannot parse `oklch()` or `color-mix()`
 - **No emojis as icons** — use SVG or CSS shapes
 - **Font:** Space Grotesk (headings), Inter (body), JetBrains Mono (data/contact)
 - **Touch targets** ≥44pt, `prefers-reduced-motion` respected
