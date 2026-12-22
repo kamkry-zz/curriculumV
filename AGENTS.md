@@ -165,4 +165,4 @@ Workflow: `.github/workflows/ci.yml` (triggers: `pull_request` to `main`, `push`
 - **🔒 Every change must come via a PR** — no direct pushes to `main`. This public repo is an exception
   to the cross-repo local-CI + direct-commit default: its `main-protection` ruleset stays PR-only
   (decided 2026-12-12, kamkry-zz/krysdom-api#2342).
-- The PR run builds and pushes `ghcr.io/kamkry-zz/curriculumv:<imageTag>` (no `:latest`); after merge ArgoCD syncs the chart, which pins that tag.
+- The push to `main` (never the PR run) builds and pushes `ghcr.io/kamkry-zz/curriculumv:<imageTag>` (no `:latest`); ArgoCD syncs the chart, which pins that tag.
