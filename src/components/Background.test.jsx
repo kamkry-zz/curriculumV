@@ -2,17 +2,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, cleanup, act, fireEvent } from "@testing-library/react";
 import Background, {
   createComet,
-  createFlare,
   createMeteor,
   createSatellite,
-  createStars,
   dimmed,
   drawComet,
-  drawFlare,
   drawMeteor,
   drawSatellite,
-  drawStars,
 } from "./Background.jsx";
+
+vi.mock("./DeepSpace", () => ({ default: () => null }));
 
 const fakeContext = () => {
   const gradient = { addColorStop: vi.fn() };
@@ -72,16 +70,7 @@ describe("dimmed", () => {
 });
 
 describe("sky objects", () => {
-  it("scatters stars across the viewport by density", () => {
-    const stars = createStars(1300, 800);
-    expect(stars).toHaveLength(40);
-    expect(stars.every((s) => s.x <= 1300 && s.y <= 800)).toBe(true);
-    drawStars(ctx, stars, 1000);
-    expect(ctx.arc).toHaveBeenCalledTimes(40);
-  });
-
   it.each([
-    ["flare", createFlare, drawFlare],
     ["meteor", createMeteor, drawMeteor],
     ["satellite", createSatellite, drawSatellite],
     ["comet", createComet, drawComet],
@@ -117,11 +106,9 @@ describe("Background", () => {
     render(<Background />);
     step(100);
     expect(ctx.createRadialGradient).not.toHaveBeenCalled();
-    step(700);
-    step(1200);
+    step(2100);
+    step(2400);
     expect(ctx.createRadialGradient).toHaveBeenCalled();
-    step(9500);
-    step(10000);
     expect(ctx.createLinearGradient).toHaveBeenCalled();
   });
 
@@ -131,7 +118,7 @@ describe("Background", () => {
     fireEvent.scroll(globalThis);
     const opacity = (selector) =>
       Number(container.querySelector(selector).style.opacity);
-    expect(opacity(".sky-photo")).toBeCloseTo(0.2);
+    expect(opacity(".sky-photo")).toBeCloseTo(0.22);
     expect(opacity(".sky-motion")).toBeCloseTo(0.55);
   });
 

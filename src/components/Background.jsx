@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
+import DeepSpace from "./DeepSpace";
 
-// The sky itself is a photograph (see .sky-photo in index.css). This canvas
-// only adds what a camera cannot hold still: scintillating stars, bright ones
-// that flare with diffraction spikes, meteors shedding sparks, satellites
-// glinting in sunlight and, now and then, a comet.
+// Back to front: a photograph of the Milky Way (.sky-photo in index.css), deep
+// space with its large objects (DeepSpace.jsx), and this canvas with what passes
+// by now and then: meteors shedding sparks, satellites glinting in sunlight and
+// a comet.
 
-const STAR_DENSITY = 1 / 26000;
-const STAR_TINTS = ["255,244,228", "226,232,255", "255,226,196"];
-const FLARE_TINTS = ["196,214,255", "255,236,208", "255,206,168", "255,208,222"];
-const PHOTO_FLOOR = 0.2;
+// The photograph stays faint, as the farthest layer.
+const PHOTO_OPACITY = 0.55;
+const PHOTO_FLOOR = 0.4;
 const MOTION_FLOOR = 0.55;
 
 const between = ([min, max]) => min + Math.random() * (max - min);
@@ -17,17 +17,6 @@ const between = ([min, max]) => min + Math.random() * (max - min);
 export function dimmed(scrollY, viewportHeight, floor) {
   const p = Math.min(1, Math.max(0, scrollY / (viewportHeight * 0.75)));
   return 1 - p * (1 - floor);
-}
-
-export function createStars(w, h) {
-  return Array.from({ length: Math.round(w * h * STAR_DENSITY) }, () => ({
-    x: Math.random() * w,
-    y: Math.random() * h,
-    r: 0.5 + Math.random() ** 3 * 1.1,
-    tint: STAR_TINTS[Math.floor(Math.random() * STAR_TINTS.length)],
-    speed: 0.6 + Math.random() * 1.8,
-    phase: Math.random() * Math.PI * 2,
-  }));
 }
 
 export function createMeteor(w, h, now) {
@@ -47,18 +36,6 @@ export function createMeteor(w, h, now) {
       fall: 8 + Math.random() * 26,
       r: 0.5 + Math.random() * 0.8,
     })),
-  };
-}
-
-export function createFlare(w, h, now) {
-  return {
-    x: w * (0.04 + Math.random() * 0.92),
-    y: h * (0.06 + Math.random() * 0.84),
-    size: 14 + Math.random() ** 2 * 30,
-    tint: FLARE_TINTS[Math.floor(Math.random() * FLARE_TINTS.length)],
-    phase: Math.random() * Math.PI * 2,
-    born: now,
-    life: 1800 + Math.random() * 1600,
   };
 }
 
@@ -89,20 +66,6 @@ export function createSatellite(w, h, now) {
   };
 }
 
-export function drawStars(ctx, stars, now) {
-  for (const s of stars) {
-    // Two incommensurate waves read as air turbulence rather than a pulse.
-    const t = now / 1000;
-    const flicker =
-      Math.sin(t * s.speed * 2 + s.phase) * 0.6 +
-      Math.sin(t * s.speed * 4.7 + s.phase * 1.7) * 0.4;
-    ctx.fillStyle = `rgba(${s.tint},${(0.48 + flicker * 0.36).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
 function drawGlow(ctx, x, y, r, tint, alpha) {
   const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
   glow.addColorStop(0, `rgba(${tint},${alpha})`);
@@ -114,7 +77,7 @@ function drawGlow(ctx, x, y, r, tint, alpha) {
   ctx.fill();
 }
 
-// A soft needle of light, used for spikes and tails.
+// A soft needle of light, used for tails.
 function drawNeedle(ctx, from, to, near, far, tint, alpha) {
   const line = ctx.createLinearGradient(from.x, from.y, to.x, to.y);
   line.addColorStop(0, `rgba(${tint},${alpha})`);
@@ -131,25 +94,6 @@ function drawNeedle(ctx, from, to, near, far, tint, alpha) {
   ctx.lineTo(from.x - nx * near, from.y - ny * near);
   ctx.closePath();
   ctx.fill();
-}
-
-/** A star catching the light: core, halo and the spikes a telescope adds. */
-export function drawFlare(ctx, f, now) {
-  const p = (now - f.born) / f.life;
-  if (p < 0 || p >= 1) return;
-  const shimmer = 0.82 + 0.18 * Math.sin(now / 70 + f.phase);
-  const power = Math.sin(Math.PI * p) ** 2 * shimmer;
-  const reach = f.size * (0.4 + 0.6 * power);
-  drawGlow(ctx, f.x, f.y, reach * 0.8, f.tint, 0.6 * power);
-  for (let i = 0; i < 4; i++) {
-    const angle = (i * Math.PI) / 2;
-    const tip = {
-      x: f.x + Math.cos(angle) * reach,
-      y: f.y + Math.sin(angle) * reach,
-    };
-    drawNeedle(ctx, f, tip, 0.9, 0.1, f.tint, 0.9 * power);
-  }
-  drawGlow(ctx, f.x, f.y, 3.2, "255,253,248", power);
 }
 
 export function drawMeteor(ctx, m, now) {
@@ -214,7 +158,6 @@ export function drawSatellite(ctx, s, now) {
 
 // first: delay before the opening appearance; gap: range between later ones
 const SCHEDULE = [
-  { create: createFlare, draw: drawFlare, first: 600, gap: [900, 2400] },
   { create: createMeteor, draw: drawMeteor, first: 2000, gap: [4000, 9000] },
   { create: createSatellite, draw: drawSatellite, first: 5000, gap: [16000, 28000] },
   { create: createComet, draw: drawComet, first: 9000, gap: [45000, 80000] },
@@ -232,7 +175,6 @@ function Background() {
     let w = 0;
     let h = 0;
     let frame = 0;
-    let stars = [];
     let objects = [];
     const due = SCHEDULE.map(() => 0);
 
@@ -246,12 +188,10 @@ function Background() {
       canvas.width = Math.round(w * scale);
       canvas.height = Math.round(h * scale);
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      stars = createStars(w, h);
     };
 
     const draw = (now) => {
       ctx.clearRect(0, 0, w, h);
-      drawStars(ctx, stars, now);
       objects = objects.filter(({ item }) => now < item.born + item.life);
       SCHEDULE.forEach((kind, i) => {
         if (now < due[i]) return;
@@ -269,7 +209,8 @@ function Background() {
 
     const dim = () => {
       const { scrollY, innerHeight } = globalThis;
-      photo.style.opacity = dimmed(scrollY, innerHeight, PHOTO_FLOOR);
+      photo.style.opacity =
+        PHOTO_OPACITY * dimmed(scrollY, innerHeight, PHOTO_FLOOR);
       canvas.style.opacity = dimmed(scrollY, innerHeight, MOTION_FLOOR);
     };
 
@@ -305,10 +246,10 @@ function Background() {
   }, []);
 
   return (
-    <div className="sky" aria-hidden="true">
+    <div className="sky" aria-hidden="true" data-html2canvas-ignore>
       <div ref={photoRef} className="sky-photo" />
+      <DeepSpace />
       <canvas ref={canvasRef} className="sky-motion" />
-      <div className="sky-horizon" />
     </div>
   );
 }

@@ -102,7 +102,8 @@ src/
 ├── assets/           → Sky photograph, landscape and portrait crops (ESO/S. Brunier, CC BY 4.0)
 ├── components/
 │   ├── CV.jsx        → CV document: hero, summary, jobs, education, skills, languages, interests
-│   ├── Background.jsx→ Sky photo + canvas: twinkling stars, flares, meteors, satellites, comets
+│   ├── Background.jsx→ Sky photo, DeepSpace, and a canvas with meteors, satellites and comets
+│   ├── DeepSpace.jsx → WebGL space the page flies through on scroll, text scrim, object caption
 │   ├── PhotoGallery.jsx → Photo stack on a job and its modal (`<dialog>`) with the genie animation
 │   └── Footer.jsx    → "This page": pipeline, copyable `docker run`, repo link, sky credit (`__IMAGE_TAG__`/`__REPO_URL__` build defines)
 ├── data/
@@ -110,6 +111,8 @@ src/
 │   ├── gallery/      → Job photos, referenced by `photos[].file` in resume.yaml
 │   └── me.webp       → Profile photo (imported as URL by Vite)
 └── utils/
+    ├── deepSpace.glsl→ Shader: stars in depth, pulsar, planetary nebula, spiral galaxy, black hole
+    ├── deepSpace.js  → WebGL setup, scroll position to camera, adaptive resolution
     ├── export.js     → exportPDF, exportPNG, exportJPEG using html2canvas + jsPDF
     ├── gallery.js    → Resolves `photos` entries to files; placeholders for `npm run dev`
     └── genie.js      → Strip geometry and drawing for the genie animation
@@ -130,9 +133,9 @@ Structure: `name`, `title`, `email`, `phone`, `location`, `website`, `github`, `
 CSS variables in `src/index.css`, taken from the sky photograph: `--night` (#07080b), `--starlight` (#f1ede6), `--body` (#c3bfc4), `--haze` (#a6a1b8, secondary text), `--core` (#e2b183, links and companies). Fonts: `--heading` (Space Grotesk), `--mono` (JetBrains Mono), body Inter. `#07080b` is repeated in `utils/export.js` for page backgrounds.
 
 ### Animations
-- **Sky:** a CSS turn on the photo plus one canvas loop (`SCHEDULE` in Background.jsx sets how often each object appears). The loop stops in hidden tabs; photo and canvas dim on scroll so text stays readable.
+- **Sky:** a CSS turn on the photo, a WebGL layer whose camera follows the scroll position (four objects, `STOPS` in deepSpace.js; the order must match the shader), and a 2D canvas for passing objects (`SCHEDULE` in Background.jsx). Loops stop in hidden tabs; everything dims on scroll so text stays readable. Without WebGL the photo and the 2D canvas remain. Slow devices get a lower resolution.
 - **Genie:** the photo is painted to a canvas in strips while it flies between thumbnail and modal, then the real `<img>` takes over. Progress is a single number, so closing mid-opening just reverses it.
-- All respect `prefers-reduced-motion`: still sky, no genie.
+- All respect `prefers-reduced-motion`: still sky that switches between the four objects, no genie.
 
 ### Layout
 `#cv-content` is a size container. Use `@container cv` queries and `cqi` units inside it, not `@media`/`vw`, so exports at A4 width look the same from phones and desktops.
