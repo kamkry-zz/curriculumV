@@ -13,7 +13,7 @@ export function download(url, filename) {
 const CAPTURE_OPTS = {
   scale: 2,
   useCORS: true,
-  backgroundColor: "#131318",
+  backgroundColor: "#07080b",
   allowTaint: false,
 };
 
@@ -21,9 +21,12 @@ export function prepareClone(clonedDoc) {
   cleanClone(clonedDoc.body);
   const cv = clonedDoc.getElementById("cv-content");
   if (cv) {
+    cv.classList.add("is-export");
     cv.style.width = "210mm";
     cv.style.maxWidth = "210mm";
     cv.style.overflow = "visible";
+    // The page gutter follows the window width; an export must not.
+    cv.style.setProperty("--gutter", "40px");
   }
 }
 
@@ -79,8 +82,6 @@ export async function exportJPEG(element) {
 }
 
 export async function exportPDF(element) {
-  element.style.boxShadow = "none";
-
   const blocks = Array.from(
     element.querySelectorAll("[data-export-block]")
   ).filter((b) => b.offsetWidth > 0 && b.offsetHeight > 0);
@@ -89,8 +90,6 @@ export async function exportPDF(element) {
   for (const block of blocks) {
     canvases.push(await captureBlock(block));
   }
-
-  element.style.boxShadow = "";
 
   const pdf = new jsPDF("p", "mm", "a4");
   const pageW = pdf.internal.pageSize.getWidth();
@@ -104,17 +103,22 @@ export async function exportPDF(element) {
   function newPage() {
     if (pageNum > 0) pdf.addPage();
     pageNum++;
-    pdf.setFillColor(19, 19, 24);
+    pdf.setFillColor(7, 8, 11);
     pdf.rect(0, 0, pageW, pageH, "F");
     return margin;
   }
 
   let y = newPage();
 
-  for (const canvas of canvases) {
-    const blockH = (canvas.height / canvas.width) * contentW;
+  const heights = canvases.map((c) => (c.height / c.width) * contentW);
 
-    if (y + blockH > pageH - margin) {
+  for (const [i, canvas] of canvases.entries()) {
+    const blockH = heights[i];
+    // A heading never stays behind alone at the foot of a page.
+    const keepsNext = blocks[i].dataset.exportBlock === "keep-with-next";
+    const needed = keepsNext ? blockH + gap + (heights[i + 1] ?? 0) : blockH;
+
+    if (y + needed > pageH - margin) {
       y = newPage();
     }
 

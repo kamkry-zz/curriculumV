@@ -122,6 +122,17 @@ describe("prepareClone", () => {
     expect(cv.style.overflow).toBe("visible");
   });
 
+  it("fixes the gutter, so exports do not depend on the window width", () => {
+    const doc = document.implementation.createHTMLDocument();
+    const cv = doc.createElement("div");
+    cv.id = "cv-content";
+    doc.body.appendChild(cv);
+
+    prepareClone(doc);
+
+    expect(cv.style.getPropertyValue("--gutter")).toBe("40px");
+  });
+
   it("does not throw when cv-content is missing", () => {
     const doc = document.implementation.createHTMLDocument();
 
@@ -159,7 +170,7 @@ describe("exportPNG", () => {
 
     expect(html2canvas).toHaveBeenCalledWith(
       element,
-      expect.objectContaining({ scale: 2, backgroundColor: "#131318" }),
+      expect.objectContaining({ scale: 2, backgroundColor: "#07080b" }),
     );
     expect(canvas.toDataURL).toHaveBeenCalledWith("image/png");
     expect(link.download).toBe("resume.png");
@@ -205,8 +216,8 @@ describe("exportPDF", () => {
   }
 
   it("skips hidden blocks and captures only visible ones", async () => {
-    const visible = { offsetWidth: 100, offsetHeight: 50 };
-    const hidden = { offsetWidth: 0, offsetHeight: 0 };
+    const visible = { offsetWidth: 100, offsetHeight: 50, dataset: {} };
+    const hidden = { offsetWidth: 0, offsetHeight: 0, dataset: {} };
     vi.mocked(html2canvas).mockImplementation(async (el, opts) => {
       opts.onclone(document.implementation.createHTMLDocument());
       return makeCanvas();
@@ -221,8 +232,8 @@ describe("exportPDF", () => {
 
   it("composes blocks into an A4 PDF and saves it", async () => {
     const blocks = [
-      { offsetWidth: 100, offsetHeight: 50 },
-      { offsetWidth: 100, offsetHeight: 50 },
+      { offsetWidth: 100, offsetHeight: 50, dataset: {} },
+      { offsetWidth: 100, offsetHeight: 50, dataset: {} },
     ];
     vi.mocked(html2canvas).mockResolvedValue(makeCanvas());
     const element = makeElement(blocks);
@@ -240,14 +251,13 @@ describe("exportPDF", () => {
       expect.any(Number),
     );
     expect(pdf.save).toHaveBeenCalledWith("resume.pdf");
-    expect(element.style.boxShadow).toBe("");
   });
 
   it("adds a new page when a block does not fit", async () => {
     const blocks = [
-      { offsetWidth: 100, offsetHeight: 50 },
-      { offsetWidth: 100, offsetHeight: 50 },
-      { offsetWidth: 100, offsetHeight: 50 },
+      { offsetWidth: 100, offsetHeight: 50, dataset: {} },
+      { offsetWidth: 100, offsetHeight: 50, dataset: {} },
+      { offsetWidth: 100, offsetHeight: 50, dataset: {} },
     ];
     vi.mocked(html2canvas).mockResolvedValue(makeCanvas(800, 400));
     const element = makeElement(blocks);
@@ -257,7 +267,24 @@ describe("exportPDF", () => {
     const pdf = jsPDF.instances[0];
     expect(pdf.addPage).toHaveBeenCalledTimes(1);
     expect(pdf.rect).toHaveBeenCalledTimes(2);
-    expect(pdf.setFillColor).toHaveBeenCalledWith(19, 19, 24);
+    expect(pdf.setFillColor).toHaveBeenCalledWith(7, 8, 11);
+  });
+
+  it("moves a heading to the next page together with its first block", async () => {
+    const size = { offsetWidth: 100, offsetHeight: 50 };
+    vi.mocked(html2canvas).mockResolvedValue(makeCanvas(800, 400));
+    await exportPDF(
+      makeElement([
+        { ...size, dataset: {} },
+        { ...size, dataset: { exportBlock: "keep-with-next" } },
+        { ...size, dataset: {} },
+      ]),
+    );
+
+    const pdf = jsPDF.instances[0];
+    const margin = 8;
+    expect(pdf.addPage).toHaveBeenCalledTimes(1);
+    expect(pdf.addImage.mock.calls[1][3]).toBe(margin);
   });
 
   it("paints the dark background on every page", async () => {

@@ -12,6 +12,13 @@ summary: >-
   Specialized in Kubernetes, CI/CD, Infrastructure as Code, and observability. Passionate about automation, reliability, networking, and building self-service platforms that empower development teams. 
   Holds an M.Sc. in Chemical Technology and Engineering and a B.Sc. in Nanotechnology and Nanomaterials, with a successful transition into software engineering driven by a long-standing passion for IT.
 
+# Each job can have up to three photos in a small gallery. Put the files in
+# src/data/gallery/ (README, "Photo galleries") and list them on the job:
+#
+#   photos:
+#     - file: idemia/rack.webp
+#       alt: Open server rack with labelled patch cables
+#       caption: The on-prem lab in Łódź
 experience:
   - title: Senior DevOps/Integration Engineer
     company: Idemia Poland

@@ -7,7 +7,6 @@ vi.mock("./components/CV", () => ({
   default: ({ ref }) => <div ref={cvState.attachRef ? ref : null}>CV Mock</div>,
 }));
 vi.mock("./components/Background", () => ({ default: () => null }));
-vi.mock("./components/GlassOrbs", () => ({ default: () => null }));
 vi.mock("./utils/export", () => ({
   exportPDF: vi.fn(),
   exportPNG: vi.fn(),
@@ -17,7 +16,7 @@ vi.mock("js-yaml", () => ({
   load: () => ({ name: "Test", title: "Engineer", email: "test@test.com" }),
 }));
 vi.mock("./data/resume.yaml?raw", () => ({ default: "" }));
-vi.mock("./data/me.jpg", () => ({ default: "" }));
+vi.mock("./data/me.webp", () => ({ default: "" }));
 
 import App from "./App.jsx";
 import { exportPDF, exportPNG, exportJPEG } from "./utils/export";
@@ -37,15 +36,15 @@ describe("App", () => {
 
   it("renders export buttons", () => {
     render(<App />);
-    expect(screen.getByText("Export PDF")).toBeTruthy();
-    expect(screen.getByText("Export PNG")).toBeTruthy();
-    expect(screen.getByText("Export JPEG")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Export PDF" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Export PNG" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Export JPEG" })).toBeTruthy();
   });
 
   it("shows error when CV element ref is not available", async () => {
     cvState.attachRef = false;
     render(<App />);
-    const pdfButton = screen.getByText("Export PDF").closest("button");
+    const pdfButton = screen.getByRole("button", { name: "Export PDF" });
     fireEvent.click(pdfButton);
     await act(async () => {});
     expect(
@@ -60,7 +59,7 @@ describe("App", () => {
   ])("clicking %s calls the matching export function", async (label, fn) => {
     fn.mockResolvedValue(undefined);
     render(<App />);
-    const button = screen.getByText(label).closest("button");
+    const button = screen.getByRole("button", { name: label });
 
     fireEvent.click(button);
     await act(async () => {});
@@ -75,14 +74,13 @@ describe("App", () => {
       () => new Promise((resolve) => (resolveExport = resolve)),
     );
     render(<App />);
-    const button = screen.getByText("Export PDF").closest("button");
+    const button = screen.getByRole("button", { name: "Export PDF" });
 
     fireEvent.click(button);
     await act(async () => {});
 
     expect(screen.getByText("Generating PDF…")).toBeTruthy();
-    expect(screen.getByText("Exporting…")).toBeTruthy();
-    expect(screen.getByText("Export PNG").closest("button").disabled).toBe(
+    expect(screen.getByRole("button", { name: "Export PNG" }).disabled).toBe(
       true,
     );
 
@@ -91,14 +89,14 @@ describe("App", () => {
     });
 
     expect(screen.queryByText("Generating PDF…")).toBeNull();
-    expect(screen.getByText("Export PDF")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Export PDF" })).toBeTruthy();
   });
 
   it("shows an error message when export fails", async () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     exportPDF.mockRejectedValue(new Error("canvas blew up"));
     render(<App />);
-    const button = screen.getByText("Export PDF").closest("button");
+    const button = screen.getByRole("button", { name: "Export PDF" });
 
     fireEvent.click(button);
     await act(async () => {});
@@ -112,7 +110,7 @@ describe("App", () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     exportPDF.mockRejectedValue(new Error(""));
     render(<App />);
-    const button = screen.getByText("Export PDF").closest("button");
+    const button = screen.getByRole("button", { name: "Export PDF" });
 
     fireEvent.click(button);
     await act(async () => {});
@@ -127,13 +125,23 @@ describe("App", () => {
     exportPNG.mockResolvedValue(undefined);
     render(<App />);
 
-    fireEvent.click(screen.getByText("Export PDF").closest("button"));
+    fireEvent.click(screen.getByRole("button", { name: "Export PDF" }));
     await act(async () => {});
     expect(screen.getByText("first failure")).toBeTruthy();
 
-    fireEvent.click(screen.getByText("Export PNG").closest("button"));
+    fireEvent.click(screen.getByRole("button", { name: "Export PNG" }));
     await act(async () => {});
     expect(screen.queryByText("first failure")).toBeNull();
     consoleSpy.mockRestore();
+  });
+
+  it("gives the toolbar a backing once the page is scrolled", () => {
+    const { container } = render(<App />);
+    const toolbar = container.querySelector(".toolbar");
+    expect(toolbar.dataset.scrolled).toBe("false");
+    globalThis.scrollY = 200;
+    fireEvent.scroll(globalThis);
+    expect(toolbar.dataset.scrolled).toBe("true");
+    globalThis.scrollY = 0;
   });
 });

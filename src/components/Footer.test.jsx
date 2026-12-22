@@ -21,17 +21,21 @@ describe("Footer", () => {
 
   it("renders the GitHub source link", () => {
     render(<Footer />);
-    const link = screen.getByText("Star on GitHub").closest("a");
+    const link = screen.getByText("Source on GitHub").closest("a");
     expect(link).toBeTruthy();
     expect(link.href).toBe("https://github.com/kamkry-zz/curriculumV");
     expect(link.target).toBe("_blank");
     expect(link.rel).toBe("noopener noreferrer");
   });
 
-  it("renders the version tag", () => {
+  it("credits the sky photograph as its licence requires", () => {
     render(<Footer />);
-    const tag = screen.getByText(/^v\d+\.\d+\.\d+$/);
-    expect(tag).toBeTruthy();
+    expect(screen.getByText("ESO/S. Brunier").href).toBe(
+      "https://www.eso.org/public/images/eso0932a/",
+    );
+    expect(screen.getByText("CC BY 4.0").href).toBe(
+      "https://creativecommons.org/licenses/by/4.0/",
+    );
   });
 
   it("renders the docker run command with the image tag", () => {
@@ -74,17 +78,6 @@ describe("Footer", () => {
     });
     expect(screen.getByText("Copy")).toBeTruthy();
     expect(screen.queryByText("Copied")).toBeNull();
-  });
-
-  it("highlights the GitHub link on hover and restores it on leave", () => {
-    render(<Footer />);
-    const link = screen.getByText("Star on GitHub").closest("a");
-
-    fireEvent.mouseEnter(link);
-    expect(link.style.color).toBe("rgb(196, 181, 253)");
-
-    fireEvent.mouseLeave(link);
-    expect(link.style.color).toBe("rgb(167, 139, 250)");
   });
 
   it("stays on Copy when clipboard API fails", async () => {
