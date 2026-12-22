@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import PhotoGallery from "./PhotoGallery";
+import Portrait from "./Portrait";
 import { placeholderPhotos, resolvePhotos } from "../utils/gallery";
 
 const showPlaceholders = import.meta.env.MODE === "development";
@@ -98,7 +99,7 @@ const TextList = ({ items }) => (
   </ul>
 );
 
-function CV({ data, photo, ref }) {
+function CV({ data, photo, photoLarge = photo, ref }) {
   return (
     <main ref={ref} id="cv-content">
       <header data-export-block className="hero">
@@ -109,7 +110,7 @@ function CV({ data, photo, ref }) {
         <div className="hero-foot">
           <Contact data={data} />
           {photo ? (
-            <img className="portrait" src={photo} alt={data.name} />
+            <Portrait src={photo} largeSrc={photoLarge} name={data.name} />
           ) : (
             <div className="portrait portrait-initials" aria-hidden="true">
               {initials(data.name)}
@@ -194,6 +195,7 @@ TextList.propTypes = {
 CV.propTypes = {
   data: PropTypes.object.isRequired,
   photo: PropTypes.string,
+  photoLarge: PropTypes.string,
   ref: PropTypes.oneOfType([
     PropTypes.func,
     PropTypes.shape({ current: PropTypes.any }),

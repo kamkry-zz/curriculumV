@@ -104,12 +104,14 @@ src/
 │   ├── CV.jsx        → CV document: hero, summary, jobs, education, skills, languages, interests
 │   ├── Background.jsx→ Sky photo, DeepSpace, and a canvas with meteors, satellites and comets
 │   ├── DeepSpace.jsx → WebGL space the page flies through on scroll, text scrim, object caption
+│   ├── Portrait.jsx  → Profile photo that enlarges in a `<dialog>` on click
 │   ├── PhotoGallery.jsx → Photo stack on a job and its modal (`<dialog>`) with the genie animation
 │   └── Footer.jsx    → "This page": pipeline, copyable `docker run`, repo link, sky credit (`__IMAGE_TAG__`/`__REPO_URL__` build defines)
 ├── data/
 │   ├── resume.yaml   → All CV content (parsed via js-yaml + Vite ?raw import)
 │   ├── gallery/      → Job photos, referenced by `photos[].file` in resume.yaml
-│   └── me.webp       → Profile photo (imported as URL by Vite)
+│   ├── me.webp       → Profile photo (imported as URL by Vite)
+│   └── me-large.webp → The same crop at 1200 px, loaded when the photo is enlarged
 └── utils/
     ├── deepSpace.glsl→ Shader: stars in depth, pulsar, planetary nebula, spiral galaxy, black hole
     ├── deepSpace.js  → WebGL setup, scroll position to camera, adaptive resolution

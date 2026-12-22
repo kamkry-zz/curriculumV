@@ -6,6 +6,7 @@ import { exportPDF, exportPNG, exportJPEG } from "./utils/export";
 import { load } from "js-yaml";
 import raw from "./data/resume.yaml?raw";
 import photo from "./data/me.webp";
+import photoLarge from "./data/me-large.webp";
 
 const resume = load(raw);
 
@@ -83,7 +84,7 @@ function App() {
         )}
       </div>
 
-      <CV ref={cvRef} data={resume} photo={photo} />
+      <CV ref={cvRef} data={resume} photo={photo} photoLarge={photoLarge} />
       <Footer />
 
       {exporting && (
