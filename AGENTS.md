@@ -70,7 +70,7 @@ checks them and that Claude Code is new enough for the current models.
 
 ## Project Overview
 
-**curriculumV** — a single-page DevOps resume over a photographic Milky Way with moving sky objects, per-job photo galleries, and multi-format export (PDF/PNG/JPEG). Served via FastAPI in Docker, deployed on Kubernetes behind Gateway API HTTPRoute.
+**curriculumV** — a single-page DevOps resume over a photographic Milky Way with a WebGL flight through deep space on scroll, an enlargeable portrait, per-job photo galleries, and multi-format export (PDF/PNG/JPEG). Served via FastAPI in Docker, deployed on Kubernetes behind Gateway API HTTPRoute.
 
 ## Commands
 
@@ -137,7 +137,8 @@ CSS variables in `src/index.css`, taken from the sky photograph: `--night` (#070
 ### Animations
 - **Sky:** a CSS turn on the photo, a WebGL layer whose camera follows the scroll position (four objects, `STOPS` in deepSpace.js; the order must match the shader), and a 2D canvas for passing objects (`SCHEDULE` in Background.jsx). Loops stop in hidden tabs; everything dims on scroll so text stays readable. Without WebGL the photo and the 2D canvas remain. Slow devices get a lower resolution.
 - **Genie:** the photo is painted to a canvas in strips while it flies between thumbnail and modal, then the real `<img>` takes over. Progress is a single number, so closing mid-opening just reverses it.
-- All respect `prefers-reduced-motion`: still sky that switches between the four objects, no genie.
+- **Portrait:** the Web Animations API moves the large photo (`me-large.webp`) from the small one (`me.webp`) to the middle and back; both files must have the same framing. Closing mid-opening reverses it.
+- All respect `prefers-reduced-motion`: still sky that switches between the four objects, no genie, and the portrait opens and closes at once.
 
 ### Layout
 `#cv-content` is a size container. Use `@container cv` queries and `cqi` units inside it, not `@media`/`vw`, so exports at A4 width look the same from phones and desktops.
@@ -148,7 +149,7 @@ CSS variables in `src/index.css`, taken from the sky photograph: `--night` (#070
 3. `onclone` strips filters, gradients and animations from the cloned DOM to avoid html2canvas crashes, and adds `.is-export` for the compact A4 layout
 4. Dark background preserved in all exports (#07080b)
 5. `data-export-block="keep-with-next"` keeps a heading on the same page as the block after it
-6. `data-html2canvas-ignore` keeps screen-only elements (the galleries) out of exports
+6. `data-html2canvas-ignore` keeps screen-only elements (the sky, the galleries, the enlarged portrait) out of exports
 
 ### Export Blocks
 Elements marked with `data-export-block` in CV.jsx are captured individually for PDF: header, summary, the Experience heading, each experience item, education, skills, languages, interests. Adding/removing sections requires updating these attributes.
@@ -165,7 +166,7 @@ Elements marked with `data-export-block` in CV.jsx are captured individually for
 - **No emojis as icons** — use SVG or CSS shapes
 - **Font:** Space Grotesk (headings), Inter (body), JetBrains Mono (data/contact)
 - **Touch targets** ≥44pt, `prefers-reduced-motion` respected
-- **Print:** `print:` variants hide toolbar, remove shadows, switch to full width
+- **Print:** the `@media print` block in `index.css` switches to a light palette, hides the sky, toolbar, galleries and footer, and uses a compact full-width layout
 
 ## CI/CD
 

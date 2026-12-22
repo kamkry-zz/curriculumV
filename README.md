@@ -26,6 +26,28 @@ Use the toolbar buttons on the live page to download the CV as PDF, PNG or JPEG.
 
 Printing from the browser gives a light, ink-friendly version with selectable text.
 
+## The sky
+
+Behind the CV is a photograph of the Milky Way. In front of it, a WebGL layer flies through space as the page scrolls, past a pulsar, a planetary nebula, a spiral galaxy and a black hole. Meteors, satellites and a comet pass by now and then.
+
+- With reduced motion turned on, the sky stands still and switches between the four objects.
+- Without WebGL, the photograph and the passing objects remain.
+- Slow devices get a lower resolution.
+
+The sky is not part of the exports or of the printed page.
+
+## Profile photo
+
+Click the photo to enlarge it; click outside it or press Esc to shrink it. It needs two files with the same framing, so replace both together:
+
+```bash
+ffmpeg -i me.jpg -vf "crop='min(iw,ih)':'min(iw,ih)',scale=1200:1200" me-square.png
+cwebp -metadata none -q 80 me-square.png -o src/data/me-large.webp
+cwebp -metadata none -q 80 -resize 512 512 me-square.png -o src/data/me.webp
+```
+
+This keeps the middle of the photo. For another framing, crop it to a square first.
+
 ## Photo galleries
 
 Each job can show a small stack of up to three photos. A job without photos shows nothing.
