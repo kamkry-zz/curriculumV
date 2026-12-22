@@ -4,21 +4,19 @@
 
 GitHub Issues are the **source of truth** for what is planned, running and
 finished in this repo. No AI session works without a tracked issue. Helper
-(stdlib + `gh`): `GT="python3 $HOME/gitRepos/repo-settings/tools/gh_track.py"`;
+(stdlib + `gh`): `GT="$HOME/gitRepos/repo-settings/tools/gh_track.py"`
+(set it in the same command that uses it; "permission denied" means repo-settings needs a `git pull`);
 protocol and stats reference: `~/gitRepos/repo-settings/docs/ISSUE-TRACKING.md`.
 
 **Once per machine and developer (also Ewa):** make sure the helper exists
 (`gh repo clone kamkry-zz/repo-settings ~/gitRepos/repo-settings` if missing), run `$GT doctor`, and when it
-reports gaps run `$GT install` (hooks plus a status line that quietly records your own `/usage` numbers), then
-restart the session. Usage estimates then calibrate themselves per person and seat after a few sessions; if
-`doctor` says the seat delivers no `rate_limits`, use `$GT calibrate-window` with `/usage` by hand.
+reports gaps run `$GT install` (hooks and shared subagent models; it also removes the old usage-recorder
+status line and its files), then restart the session.
 
 1. **Start:** `$GT status` (also lists UNTRACKED issues: `$GT adopt N --model … --effort …`);
    continue the matching issue or create one:
    `$GT open --title … --kind feature|fix|chore|experiment|task --model <id> --effort <level> [--repos other-repo,…]`
    (`--epic` for a parent, `--parent N` for a child = native GitHub sub-issue). Bot PRs (Renovate) are exempt.
-   `open`/`adopt` post a 💡 suggested model/effort with estimated tokens and usage share:
-   start with it, or log the deviation via `model … --reason`.
    **Titles are `[type] [repo, repo…] text`** — the second bracket lists every repo the work touches
    (this repo first; `open` adds it, `--repos` adds more, `retitle N --repos a,b` fixes it later;
    `[all repos]` for work touching every repo). `adopt` and `audit` enforce it.
@@ -31,15 +29,15 @@ restart the session. Usage estimates then calibrate themselves per person and se
    Add `[skip ci]` only when the local run already did everything the push pipeline would (krysdom-api
    `tools.local_ci` does). Isolated or parallel work: `$GT branch N slug --prefix feat|fix|chore|exp --worktree`,
    then rebase on the default branch and land with `git push origin HEAD:<default>` (fast-forward only).
-   **A PR is the absolute last resort:** only when the repo requires one (curriculumV and ha-blueprints
-   keep PR-only rulesets; in repo-settings only the owner may push to `main`), when the local gates cannot run, or when the user asks; record why with
+   **A PR is the absolute last resort:** only when the repo requires one (curriculumV, ha-blueprints and
+   imx462-rpi-controller keep PR-only rulesets; in repo-settings only the owner may push to `main`), when the local gates cannot run, or when the user asks; record why with
    `$GT ref N --kind decision`. PR branches are `<kind>/<N>-slug` (the hook blocks pushes / `gh pr create`
    from other non-default branches); PR descriptions say `Refs #N` (CI check `issue-link`), or
    `Part of #N` when several PRs share one issue (it never auto-closes).
 4. **Parallel work:** each extra session or worktree runs `$GT session N --branch <b> --role <what>`
    (adds the `parallel` label). Several sessions never share one branch.
 5. **Milestones:** `$GT milestone N "…"` at plan agreed, first green tests (local CI),
-   landed on the default branch (or PR opened), CI result, hand-off. It refreshes token, CI and delivery stats in the issue's summary table.
+   landed on the default branch (or PR opened), CI result, hand-off. It refreshes CI and delivery stats in the issue's summary table.
 6. **CI:** local gates are the primary CI: wrap them in `$GT run N --label local-ci -- <command>`
    (records time and exit code). GitHub Actions runs are collected automatically per branch/PR.
 7. **Artifacts:** every deliverable (Claude Design, Docs, Artifact, diagram, screenshot,
@@ -49,8 +47,7 @@ restart the session. Usage estimates then calibrate themselves per person and se
    decisions, `TROUBLESHOOTING` entries, deploy outcomes (ArgoCD sync/health).
 9. **Link & close:** commits say `Refs #N` and are linked with `$GT link N --commit SHA`; a direct landing
    never auto-closes, so close the issue yourself (below). A PR is linked with `$GT link N --pr P`, and the
-   `issue-close` workflow closes its issue on merge (epics never, openspec issues only once the change is archived). After finished work, `$GT calibrate N --weekly-pct X` with the `/usage`
-   delta makes the usage estimates real. Finish with `$GT refresh N --final` then `$GT close N` — it refuses while a
+   `issue-close` workflow closes its issue on merge (epics never, openspec issues only once the change is archived). Finish with `$GT refresh N --final` then `$GT close N` — it refuses while a
    PR is open or the openspec change is unarchived.
 10. **openspec** (if `openspec/` exists): one issue per change — `$GT open … --openspec <name>`
    *before* writing the proposal; `$GT adopt-openspec --model … --effort …` backfills active
@@ -61,11 +58,15 @@ restart the session. Usage estimates then calibrate themselves per person and se
 
 ## Subagent models
 
-Subagents default to a cheaper model (`CLAUDE_CODE_SUBAGENT_MODEL`). Pass the
-model explicitly (`opus`) when delegating design trade-offs, incident or
-hardware debugging, or review/verification; search and mechanical work use the
-default. `gh_track install` sets the default (Sonnet, Explore on Haiku) on every
-developer machine; `doctor` checks it.
+Subagents default to Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL`), Explore to Haiku.
+When delegating design trade-offs, open-ended incident or hardware debugging,
+changes that risk data loss or lockout, or code review, pass the model `opus`
+and effort `high` explicitly. Everything else uses the defaults (no model, no
+effort), including scoped checks of one service or diff and rollout checks;
+retry on `opus` only if the default model gets stuck. Name models by alias
+(`opus`, `sonnet`, `haiku`), not by version, so new releases apply by themselves.
+`gh_track install` sets the defaults on every developer machine; `doctor`
+checks them and that Claude Code is new enough for the current models.
 
 ## Project Overview
 
@@ -172,4 +173,4 @@ Workflow: `.github/workflows/ci.yml` (triggers: `pull_request` to `main`, `push`
 - **🔒 Every change must come via a PR** — no direct pushes to `main`. This public repo is an exception
   to the cross-repo local-CI + direct-commit default: its `main-protection` ruleset stays PR-only
   (decided 2026-12-12, kamkry-zz/krysdom-api#2342).
-- The PR run builds and pushes `ghcr.io/kamkry-zz/curriculumv:<imageTag>` (no `:latest`); after merge ArgoCD syncs the chart, which pins that tag.
+- The push to `main` (never the PR run) builds and pushes `ghcr.io/kamkry-zz/curriculumv:<imageTag>` (no `:latest`); ArgoCD syncs the chart, which pins that tag.
