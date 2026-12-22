@@ -25,6 +25,8 @@ export function prepareClone(clonedDoc) {
     cv.style.width = "210mm";
     cv.style.maxWidth = "210mm";
     cv.style.overflow = "visible";
+    // The page gutter follows the window width; an export must not.
+    cv.style.setProperty("--gutter", "40px");
   }
 }
 

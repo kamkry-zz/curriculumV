@@ -30,11 +30,12 @@ Printing from the browser gives a light, ink-friendly version with selectable te
 
 Each job can show a small stack of up to three photos. A job without photos shows nothing.
 
-1. Convert the photo. This resizes it and drops EXIF data, which on phone photos includes GPS coordinates:
+1. Convert the photo. `ffmpeg` turns it upright and resizes it, then `cwebp` drops EXIF data, which on phone photos includes GPS coordinates. `cwebp` alone would leave phone photos sideways:
 
    ```bash
    mkdir -p src/data/gallery/idemia
-   cwebp -metadata none -q 80 -resize 1600 0 rack.jpg -o src/data/gallery/idemia/rack.webp
+   ffmpeg -i rack.jpg -vf "scale='min(1600,iw)':-1" rack-upright.png
+   cwebp -metadata none -q 80 rack-upright.png -o src/data/gallery/idemia/rack.webp
    ```
 
 2. List it under the job in `src/data/resume.yaml`:

@@ -122,6 +122,17 @@ describe("prepareClone", () => {
     expect(cv.style.overflow).toBe("visible");
   });
 
+  it("fixes the gutter, so exports do not depend on the window width", () => {
+    const doc = document.implementation.createHTMLDocument();
+    const cv = doc.createElement("div");
+    cv.id = "cv-content";
+    doc.body.appendChild(cv);
+
+    prepareClone(doc);
+
+    expect(cv.style.getPropertyValue("--gutter")).toBe("40px");
+  });
+
   it("does not throw when cv-content is missing", () => {
     const doc = document.implementation.createHTMLDocument();
 
