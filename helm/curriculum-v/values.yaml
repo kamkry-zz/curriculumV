@@ -18,7 +18,19 @@ schedulingExclusion:
 
 httpRoute:
   hostname: "cv.theit.cc"
-  ngf:
-    name: "nginx"
-    namespace: "nginx-gateway-fabric"
+  # Two parents: the wildcard listeners of the Gateway serve the host today; the
+  # ListenerSet takes over when public hosts get their own Gateway
+  # (krysdom-api openspec gateway-ha). Until its listeners exist, the route
+  # reports that parent as not accepted, which is harmless.
+  parentRefs:
+    - kind: Gateway
+      name: nginx
+      namespace: nginx-gateway-fabric
+      httpSection: fallback-theit-cc-http
+      httpsSection: fallback-theit-cc-https
+    - kind: ListenerSet
+      name: nginx-theit-cc-1
+      namespace: nginx-gateway-fabric
+      httpSection: cv-theit-cc-http
+      httpsSection: cv-theit-cc-https
 

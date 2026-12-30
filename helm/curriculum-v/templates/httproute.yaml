@@ -1,12 +1,40 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  name: {{ .Values.name }}-redirect
+  namespace: {{ .Values.namespace }}
+spec:
+  parentRefs:
+    {{- range .Values.httpRoute.parentRefs }}
+    - group: gateway.networking.k8s.io
+      kind: {{ .kind }}
+      name: {{ .name }}
+      namespace: {{ .namespace }}
+      sectionName: {{ .httpSection }}
+    {{- end }}
+  hostnames:
+    - {{ .Values.httpRoute.hostname }}
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
   name: {{ .Values.name }}
   namespace: {{ .Values.namespace }}
 spec:
   parentRefs:
-    - name: {{ .Values.httpRoute.ngf.name }}
-      namespace: {{ .Values.httpRoute.ngf.namespace }}
+    {{- range .Values.httpRoute.parentRefs }}
+    - group: gateway.networking.k8s.io
+      kind: {{ .kind }}
+      name: {{ .name }}
+      namespace: {{ .namespace }}
+      sectionName: {{ .httpsSection }}
+    {{- end }}
   hostnames:
     - {{ .Values.httpRoute.hostname }}
   rules:
