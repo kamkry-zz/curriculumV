@@ -115,6 +115,23 @@ jobs:
           name: pr-report-coverage-python
           path: coverage-python
 
+      # The scanner downloads its Java runtime and the analyzers from the server
+      # on every run (about 30 s). They change only with the server version.
+      - name: Read SonarQube version
+        id: sonar_version
+        run: |
+          version=$(curl -fsS --max-time 10 "${SONAR_HOST_URL%/}/api/server/version" || true)
+          [[ "$version" =~ ^[0-9.]+$ ]] || version=unknown
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the SonarQube scanner downloads
+        if: steps.sonar_version.outputs.version != 'unknown'
+        continue-on-error: true
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.sonar/cache
+          key: sonar-scanner-${{ runner.os }}-${{ runner.arch }}-${{ steps.sonar_version.outputs.version }}
+
       - name: SonarQube Scan
         id: scan
         continue-on-error: true
@@ -133,7 +150,7 @@ jobs:
           report_task=".scannerwork/report-task.txt"
           ce_task_id=$(grep '^ceTaskId=' "$report_task" 2>/dev/null | cut -d'=' -f2- || true)
           if [ -z "$ce_task_id" ]; then exit 0; fi
-          for _ in $(seq 1 30); do
+          for _ in $(seq 1 75); do
             ce_json=$(curl -sS -u "${SONAR_TOKEN}:" "${host}/api/ce/task?id=${ce_task_id}" || echo '{}')
             ce_status=$(echo "$ce_json" | jq -r '.task.status // "UNKNOWN"')
             if [ "$ce_status" = "SUCCESS" ]; then
@@ -145,7 +162,7 @@ jobs:
               echo "status=ERROR" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            sleep 5
+            sleep 2
           done
           if [ -n "${analysis_id:-}" ]; then
             gate=$(curl -sS -u "${SONAR_TOKEN}:" \
